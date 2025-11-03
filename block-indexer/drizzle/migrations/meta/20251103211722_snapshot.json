@@ -1,0 +1,240 @@
+{
+  "id": "2a0e0116-ab8e-43ac-ab8f-c3d11d31fd4f",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "core.transactions": {
+      "name": "transactions",
+      "schema": "core",
+      "columns": {
+        "txId": {
+          "name": "txId",
+          "type": "varchar(255)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "confirmedAt": {
+          "name": "confirmedAt",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "blockNumber": {
+          "name": "blockNumber",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "block_number_idx": {
+          "name": "block_number_idx",
+          "columns": [
+            {
+              "expression": "blockNumber",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "core.utxos": {
+      "name": "utxos",
+      "schema": "core",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "blockNumber": {
+          "name": "blockNumber",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "txId": {
+          "name": "txId",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "outputIndex": {
+          "name": "outputIndex",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "address": {
+          "name": "address",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount": {
+          "name": "amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "spentInTxId": {
+          "name": "spentInTxId",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "unspent_utxo_index_unique_idx": {
+          "name": "unspent_utxo_index_unique_idx",
+          "columns": [
+            {
+              "expression": "txId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "outputIndex",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "(\"spentInTxId\" IS NULL)",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "utxo_index_unique_idx": {
+          "name": "utxo_index_unique_idx",
+          "columns": [
+            {
+              "expression": "txId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "outputIndex",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "spent_in_tx_id_idx": {
+          "name": "spent_in_tx_id_idx",
+          "columns": [
+            {
+              "expression": "spentInTxId",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "utxos_txId_transactions_txId_fk": {
+          "name": "utxos_txId_transactions_txId_fk",
+          "tableFrom": "utxos",
+          "tableTo": "transactions",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "txId"
+          ],
+          "columnsTo": [
+            "txId"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
+        },
+        "utxos_spentInTxId_transactions_txId_fk": {
+          "name": "utxos_spentInTxId_transactions_txId_fk",
+          "tableFrom": "utxos",
+          "tableTo": "transactions",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "spentInTxId"
+          ],
+          "columnsTo": [
+            "txId"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {
+    "core": "core"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {
+    "core.wallet_balances": {
+      "columns": {
+        "amount": {
+          "name": "amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "address": {
+          "name": "address",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "utxoIdList": {
+          "name": "utxoIdList",
+          "type": "uuid[]",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "definition": "\n  WITH addresses AS (\n    SELECT DISTINCT u.address\n    FROM core.utxos u\n  ),\n  unspent AS (\n    SELECT\n      u.address,\n      array_agg(u.id ORDER BY u.\"blockNumber\" DESC)      AS \"utxoIdList\",\n      SUM(u.amount)                                      AS amount\n    FROM core.utxos u\n    WHERE u.\"spentInTxId\" IS NULL\n    GROUP BY u.address\n  )\n  SELECT\n    a.address,\n    COALESCE(un.\"utxoIdList\", '{}'::uuid[])              AS \"utxoIdList\",\n    COALESCE(un.amount, 0)                               AS amount\n  FROM addresses a\n  LEFT JOIN unspent un USING (address)\n",
+      "name": "wallet_balances",
+      "schema": "core",
+      "isExisting": false,
+      "materialized": true
+    }
+  },
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

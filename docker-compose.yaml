@@ -1,25 +1,113 @@
-version: '3.8'
-
 services:
   db:
-    image: postgres:15
+    image: postgres:16-alpine
+    container_name: emurgo_db
+    env_file:
+      - ./block-indexer/.env
     environment:
-      POSTGRES_USER: myuser
-      POSTGRES_PASSWORD: mypassword
-      POSTGRES_DB: mydatabase
-    volumes:
-      - db_data:/var/lib/postgresql/data
+      POSTGRES_USER: ${POSTGRES_USER:-appuser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-apppass}
+      POSTGRES_DB: ${POSTGRES_DB:-appdb}
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
     ports:
       - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -h $${POSTGRES_HOST}",
+        ]
+      interval: 2s
+      timeout: 3s
+      retries: 20
 
-  api:
-    build: .
+  # One-shot migrations (reads migrations from the host via volumes)
+  migrator:
+    build:
+      context: ./block-indexer
+      dockerfile: Dockerfile
+      target: dev_deps
+    container_name: emurgo_migrator
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    env_file:
+      - ./block-indexer/.env
+    working_dir: /usr/src/app
+    volumes:
+      - ./block-indexer/drizzle:/usr/src/app/drizzle:ro
+      - ./block-indexer/drizzle.config.ts:/usr/src/app/drizzle.config.ts:ro
+      - ./block-indexer/src:/usr/src/app/src:ro
+    entrypoint: ["bunx"]
+    command: ["drizzle-kit", "migrate"]
+    restart: "no"
+
+  # One-shot seed (straight psql; assumes migrations already ran)
+  # seeder:
+  #   image: postgres:16-alpine
+  #   container_name: emurgo_seeder
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+  #     migrator:
+  #       condition: service_completed_successfully
+  #   env_file:
+  #     - ./block-indexer/.env
+  #   volumes:
+  #     - ./block-indexer/src/db:/ops:ro
+  #   entrypoint: ["/bin/sh", "-lc"]
+  #   command: "PGPASSWORD=$${POSTGRES_PASSWORD} psql -v ON_ERROR_STOP=1 -h $${POSTGRES_HOST:-db} -U $${POSTGRES_USER} -d $${POSTGRES_DB} -f /ops/seed.sql"
+  #   restart: "no"
+
+  seeder:
+    image: postgres:16-alpine
+    container_name: emurgo_seeder
+    depends_on:
+      db:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    env_file:
+      - ./block-indexer/.env
+    volumes:
+      - ./block-indexer/src/db:/ops:ro
+    # Clear default entrypoint and run our script with a real shell
+    entrypoint: []
+    command: ["/bin/sh", "-lc", "/bin/sh /ops/run-seed.sh"]
+    restart: "no"
+
+  # Optional one-shot wipe (truncate schemas from /ops/wipe.sql)
+  wiper:
+    image: postgres:16-alpine
+    container_name: emurgo_wiper
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./block-indexer/.env
+    volumes:
+      - ./block-indexer/src/db:/ops:ro
+    entrypoint: ["/bin/sh", "-lc"]
+    command: "PGPASSWORD=$${POSTGRES_PASSWORD} psql -v ON_ERROR_STOP=1 -h $${POSTGRES_HOST:-db} -U $${POSTGRES_USER} -d $${POSTGRES_DB} -f /ops/wipe.sql"
+    restart: "no"
+
+  app:
+    build:
+      context: ./block-indexer
+      dockerfile: Dockerfile # final stage = release
+    container_name: emurgo_app
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - ./block-indexer/.env
     environment:
-      DATABASE_URL: postgres://myuser:mypassword@db:5432/mydatabase
+      NODE_ENV: production
+      PORT: "3000"
     ports:
       - "3000:3000"
 
 volumes:
-  db_data:
+  pgdata:

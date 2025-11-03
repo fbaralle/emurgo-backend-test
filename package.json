@@ -1,20 +1,15 @@
 {
   "name": "backend-engineer-test",
-  "module": "index.ts",
   "type": "module",
   "scripts": {
-    "start": "bun src/index.ts",
-    "run-docker": "docker-compose up -d --build"
-  },
-  "devDependencies": {
-    "@types/bun": "latest",
-    "@types/pg": "^8.11.8"
-  },
-  "peerDependencies": {
-    "typescript": "^5.0.0"
-  },
-  "dependencies": {
-    "fastify": "^4.28.1",
-    "pg": "^8.12.0"
+    "stack:up": "docker compose build db app && docker compose up -d db app",
+    "stack:init": "docker compose build db migrator app && docker compose up -d db && docker compose run --rm migrator && docker compose run --rm seeder && docker compose up -d app",
+    "db:recreate": "docker compose down -v && docker compose build db migrator app && docker compose up -d db && docker compose run --rm migrator && docker compose run --rm seeder",
+    "dev:db": "docker compose up -d db",
+    "dev:app": "cd block-indexer && npm run start:dev",
+    "stack:down": "docker compose down",
+    "db:migrate": "docker compose up -d db && docker compose run --rm migrator",
+    "db:seed": "docker compose up -d db && docker compose run --rm seeder",
+    "db:wipe": "docker compose up -d db && docker compose run --rm wiper"
   }
 }
