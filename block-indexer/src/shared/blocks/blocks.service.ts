@@ -3,15 +3,15 @@ import { db, schema } from '../../db';
 import { Injectable, Logger } from '@nestjs/common';
 import { Block } from '../../schemas/block.schema';
 import { randomUUID } from 'crypto';
-import { Address } from '../../types';
+import { Address, Utxo } from '../../types';
 
 @Injectable()
 export class BlocksService {
   private readonly logger = new Logger(BlocksService.name);
 
   /** If block data is valid and consistent this service adds data to db */
-  async postBlocks(block: Block) {
-    this.logger.debug('Posting new block', block);
+  async postBlocks(block: Block, isDryRunMode: boolean) {
+    this.logger.log('Posting new block', block);
 
     const { data } = await db.transaction(async (tx) => {
       // 1. Insert transations from block
@@ -21,7 +21,7 @@ export class BlocksService {
         blockNumber: block.height,
       }));
 
-      const [txs] = await tx
+      const txs = await tx
         .insert(schema.transactions)
         .values(txListInsert)
         .returning();
@@ -35,7 +35,7 @@ export class BlocksService {
         }));
       });
 
-      const spentUtxos: Array<any> = [];
+      const spentUtxos: Array<Utxo> = [];
 
       for (const input of utxosSpentToUpdate) {
         const updated = await tx
@@ -72,6 +72,10 @@ export class BlocksService {
       // 3. Refresh materialized view for balances
       await tx.execute(sql`REFRESH MATERIALIZED VIEW ${schema.walletBalances}`);
 
+      if (isDryRunMode) {
+        tx.rollback();
+      }
+
       return {
         data: {
           txs,
@@ -85,6 +89,8 @@ export class BlocksService {
   }
 
   async getWalletBalance(address: Address) {
+    this.logger.log(`Get address balance address=${address}`);
+
     const [balance] = await db
       .select({
         address: schema.walletBalances.address,
@@ -102,6 +108,8 @@ export class BlocksService {
   }
 
   async rollbackBlocks(height: number) {
+    this.logger.log(`Rollback to block number ${height}`);
+
     return await db.transaction(async (tx) => {
       // 1) Delete all transactions with blockNumber > height
       //    - This will:

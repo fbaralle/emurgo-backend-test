@@ -14,11 +14,6 @@ export const getInputId = (txId: string, index: number) => {
   return txId + ':' + index;
 };
 
-/**
- * Ensures the given txId follows the format "tx{integer}".
- * Example valid: "tx1", "tx42", "tx999"
- * Throws if invalid.
- */
 export const assertValidTxId = (txId: string) => {
   const match = /^tx(\d+)$/.exec(txId);
   return match;
@@ -75,6 +70,23 @@ export class BlockValidationPipe implements PipeTransform {
     //    - Prevent double-spend within the same incoming block and vs. DB.
 
     const txs = parsed.data.transactions;
+
+    const isGenesisBlock = block.height === 1;
+
+    // If it's the first ever block, there are no inputs to validate, so just validate outputs
+    if (isGenesisBlock) {
+      this.logger.debug('Genesis block post in progress');
+
+      for (const tx of txs) {
+        if (tx.inputs.length > 0) {
+          throw new BadRequestException(
+            `Transactions in genesis block can not use any utxos inputs. Provide empty inputs list for txId=${tx.id}`,
+          );
+        }
+      }
+
+      return block;
+    }
 
     // Map all requested inputs in block to a unique mapping: keeps track of spent utxos during txs aggregation within a block
     const blockRequestedInputsMap = new Map<

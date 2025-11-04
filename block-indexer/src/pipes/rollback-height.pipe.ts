@@ -1,11 +1,10 @@
-// src/blocks/block-validation.pipe.ts
 import {
   Injectable,
   PipeTransform,
   Logger,
   BadRequestException,
 } from '@nestjs/common';
-import { ChainService } from 'src/shared/chain/chain.service';
+import { ChainService } from '../shared/chain/chain.service';
 
 const MAX_ROLLBACK_HEIGHT = 2000;
 const MIN_BLOCK_NUMBER = 0;
@@ -25,6 +24,12 @@ export class RollbackHeightPipe implements PipeTransform {
 
     const currentHeight = await this.chainService.getCurrentHeight();
 
+    if (currentHeight === MIN_BLOCK_NUMBER) {
+      throw new BadRequestException(
+        'Rollback is impossible, blockchain is emtpy',
+      );
+    }
+
     const heightRollbackSize = currentHeight - parsed;
 
     const maxRollbackAllowed = Math.max(
@@ -32,15 +37,15 @@ export class RollbackHeightPipe implements PipeTransform {
       MIN_BLOCK_NUMBER,
     );
 
-    if (parsed >= currentHeight) {
+    if (parsed >= currentHeight && currentHeight > MIN_BLOCK_NUMBER) {
       throw new BadRequestException(
         `Value must be lower than current blockNumber=${currentHeight}`,
       );
     }
 
-    if (parsed <= MIN_BLOCK_NUMBER) {
+    if (parsed < MIN_BLOCK_NUMBER) {
       throw new BadRequestException(
-        `Value must be greater than ${MIN_BLOCK_NUMBER}`,
+        `Value must be equal or greater than ${MIN_BLOCK_NUMBER}`,
       );
     }
 

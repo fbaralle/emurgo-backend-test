@@ -1,98 +1,88 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# 🧱 Block Indexer
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A simple UTXO-based blockchain indexer built with NestJS + PostgreSQL + Drizzle ORM.  
+The app tracks transactions, computes wallet balances, and supports rollback of the blockchain state.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> 📖 For detailed endpoints and examples, see [API_DOCS.md](./API_DOCS.md)
 
-## Description
+---
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## ⚙️ How to Run
 
-## Project setup
+### 1. Install dependencies
 
 ```bash
-$ npm install
+cd block-indexer
+npm install
 ```
 
-## Compile and run the project
+### 2. Available scripts
+
+| Script                        | Description                                                              |
+| ----------------------------- | ------------------------------------------------------------------------ |
+| **`npm run stack:up`**        | Starts **db + app** (assumes migrations already applied).                |
+| **`npm run stack:init`**      | Starts **db + migrator + app**, applying migrations automatically.       |
+| **`npm run stack:init:seed`** | Same as above, plus loads **demo seed data** (recommended).              |
+| **`npm run db:reset`**        | Removes DB volume, rebuilds, applies migrations + seed from scratch.     |
+| **`npm run dev:db`**          | Runs only the Postgres container (for local dev).                        |
+| **`npm run dev:app`**         | Runs the NestJS app locally (hot reload) connected to the Dockerized DB. |
+| **`npm run stack:down`**      | Stops and removes all containers.                                        |
+| **`npm run db:migrate`**      | Applies migrations manually.                                             |
+| **`npm run db:seed`**         | Applies only the seed file manually.                                     |
+| **`npm run test:e2e`**        | Initializes the full stack with seed, then runs all e2e tests.           |
+
+---
+
+## 🧩 Development Flow
+
+For fast iteration:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run dev:db     # start DB in Docker
+npm run dev:app    # run app locally in dev mode
 ```
 
-## Run tests
+For a clean environment:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npm run db:reset
 ```
 
-## Deployment
+---
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+## 🧪 Running Tests
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+All end-to-end tests are written with **Vitest + Axios**, targeting a live local instance.
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run test:e2e
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+This will:
 
-## Resources
+1. Initialize a seeded stack (`stack:init:seed`)
+2. Run the full e2e suite (`block-indexer/spec/*.e2e.spec.ts`)
+3. Validate blocks, balances, and rollback logic
 
-Check out a few resources that may come in handy when working with NestJS:
+---
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## 🗃️ Seed Data
 
-## Support
+The stack includes a `seed.sql` file under
+`block-indexer/src/db/seed.sql`, which inserts demo transactions and wallet balances for testing (`tx1`–`tx5`, `addr1`–`addr12`).
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+---
 
-## Stay in touch
+## 🧭 Useful Commands
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+| Action                       | Command                             |
+| ---------------------------- | ----------------------------------- |
+| Start stack (db + app)       | `npm run stack:up`                  |
+| Start stack w/ seed data     | `npm run stack:init:seed`           |
+| Reset DB completely          | `npm run db:reset`                  |
+| Run app locally w/ Docker DB | `npm run dev:db && npm run dev:app` |
+| Run full e2e suite           | `npm run test:e2e`                  |
 
-## License
+---
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+> 📚 See [API_DOCS.md](./API_DOCS.md) for full endpoint documentation.

@@ -3,13 +3,14 @@
   "type": "module",
   "scripts": {
     "stack:up": "docker compose build db app && docker compose up -d db app",
-    "stack:init": "docker compose build db migrator app && docker compose up -d db && docker compose run --rm migrator && docker compose run --rm seeder && docker compose up -d app",
-    "db:recreate": "docker compose down -v && docker compose build db migrator app && docker compose up -d db && docker compose run --rm migrator && docker compose run --rm seeder",
+    "stack:init": "docker compose build db migrator app && docker compose up -d db && docker compose run --rm migrator && docker compose up -d app",
+    "stack:init:seed": "docker compose build db migrator app && docker compose up -d db && docker compose run --rm migrator && docker compose run --rm seeder && docker compose up -d app",
+    "db:reset": "docker compose down -v && docker compose build db migrator app && docker compose up -d db && docker compose run --rm migrator && docker compose run --rm seeder",
     "dev:db": "docker compose up -d db",
     "dev:app": "cd block-indexer && npm run start:dev",
     "stack:down": "docker compose down",
     "db:migrate": "docker compose up -d db && docker compose run --rm migrator",
     "db:seed": "docker compose up -d db && docker compose run --rm seeder",
-    "db:wipe": "docker compose up -d db && docker compose run --rm wiper"
+    "test:e2e": "npm run stack:init:seed && npm run test:e2e --prefix ./block-indexer"
   }
 }

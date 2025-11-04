@@ -1,4 +1,3 @@
-// src/blocks/block.schema.ts
 import { z } from 'zod';
 
 export const OutputSchema = z.object({

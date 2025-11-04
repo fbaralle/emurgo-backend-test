@@ -12,13 +12,9 @@ export class AppController {
   @Post('/blocks')
   async postBlocks(
     @Body(BlockValidationPipe) block: Block,
-    @Query('dryRun', new DryRunPipe()) dryRun?: boolean,
+    @Query('dryRun', new DryRunPipe()) dryRun: boolean,
   ) {
-    if (dryRun) {
-      return { block };
-    }
-
-    const result = await this.blocksService.postBlocks(block);
+    const result = await this.blocksService.postBlocks(block, dryRun);
 
     return result;
   }
